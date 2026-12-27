@@ -65,7 +65,14 @@ class DependencyTests(unittest.TestCase):
                 requirements(self.lock)
 
     def test_tool_declaration_cannot_add_network_authority_or_coerce_types(self):
-        for updates in ({"url": "https://example.invalid/make.deb"}, {"size": True}, {"file": "../make.deb"}, {"extra": 1}):
+        mutable = f"https://deb.debian.org/debian/pool/main/m/make-dfsg/{self.tool['file']}"
+        for updates in (
+            {"url": mutable},
+            {"url": "https://example.invalid/make.deb"},
+            {"size": True},
+            {"file": "../make.deb"},
+            {"extra": 1},
+        ):
             self.tool_path.write_text(json.dumps(dict(self.tool, **updates)))
             with self.subTest(updates=updates), self.assertRaises(ValueError):
                 make_declaration(self.tool_path)

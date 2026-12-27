@@ -106,7 +106,11 @@ def make_declaration(path):
         and type(tool["version"]) is str
         and re.fullmatch(r"[0-9A-Za-z.+~-]+", tool["version"])
         and tool["file"] == f"make_{tool['version']}_amd64.deb"
-        and tool["url"] == f"https://deb.debian.org/debian/pool/main/m/make-dfsg/{tool['file']}"
+        and isinstance(tool["url"], str)
+        and re.fullmatch(
+            r"https://snapshot\.debian\.org/archive/debian/[0-9]{8}T[0-9]{6}Z/pool/main/m/make-dfsg/" + re.escape(tool["file"]),
+            tool["url"],
+        )
         and type(tool["size"]) is int
         and tool["size"] > 0
         and type(tool["sha256"]) is str
@@ -184,7 +188,12 @@ def download(lock, output, make_path):
         timeout=600,
     )
     opener = urllib.request.build_opener(HttpsRedirects())
-    with opener.open(tool["url"], timeout=60) as response, (stage / tool["file"]).open("xb") as stream:
+    try:
+        response = opener.open(tool["url"], timeout=60)
+    except OSError as error:
+        error.add_note(f"Cannot acquire make={tool['version']} from {tool['url']}")
+        raise
+    with response, (stage / tool["file"]).open("xb") as stream:
         size = 0
         while chunk := response.read(1024 * 1024):
             size += len(chunk)
