@@ -2,6 +2,7 @@ name: Debian checker archives
 
 on:
   workflow_dispatch:
+  pull_request:
   schedule:
     - cron: '29 6 * * 1'
   push:
@@ -23,6 +24,7 @@ jobs:
           persist-credentials: false
       - uses: numpde/container-tools/.github/actions/package-sources@508f76ecee1187da14d1395d09703cd91db3bd6d
       - name: Acquire in a clean checkout and verify offline
+        if: github.event_name != 'pull_request'
         run: |
           interface=$(ip -j -4 route get 1.1.1.1 | jq -er '.[0].dev')
           docker pull "$(awk '/^FROM / {print $2; exit}' containers/wire/Dockerfile)"
@@ -30,6 +32,7 @@ jobs:
           make dependencies/check build/image build/verify
 
   freshness:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
