@@ -1,0 +1,40 @@
+name: Debian checker archives
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '29 6 * * 1'
+  push:
+    paths:
+      - .github/workflows/debian.yml
+      - requirements/make.json
+      - tools/dependencies/wheels.py
+
+permissions:
+  contents: read
+
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Acquire in a clean checkout and verify offline
+        run: |
+          interface=$(ip -j -4 route get 1.1.1.1 | jq -er '.[0].dev')
+          docker pull "$(awk '/^FROM / {print $2; exit}' containers/wire/Dockerfile)"
+          make dependencies/download NETWORK_INTERFACE="$interface"
+          make dependencies/check build/image build/verify
+
+  freshness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: numpde/container-tools/.github/actions/bookworm@f7a60527bce9a2a66112549bd4664542444aade0
+        with:
+          lock: requirements/make.json
